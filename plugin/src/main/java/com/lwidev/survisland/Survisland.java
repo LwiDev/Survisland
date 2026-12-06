@@ -144,6 +144,10 @@ public final class Survisland extends JavaPlugin {
         });
     }
 
+    public EmbeddedDiscordBot getDiscordBot() {
+        return discordBot;
+    }
+
     public DiscordConfig getDiscordConfig() {
         return discordConfig;
     }
