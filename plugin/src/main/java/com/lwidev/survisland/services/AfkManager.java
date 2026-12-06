@@ -1,5 +1,9 @@
 package com.lwidev.survisland.services;
 
+import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import com.lwidev.survisland.Survisland;
 import com.lwidev.survisland.api.utils.MessageUtils;
 import com.lwidev.survisland.api.utils.Shutdownable;
@@ -12,7 +16,12 @@ import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerMoveEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.scheduler.BukkitTask;
+import org.bukkit.scoreboard.Scoreboard;
+import org.bukkit.scoreboard.Team;
 
+import java.io.File;
+import java.io.FileReader;
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.UUID;
@@ -28,13 +37,33 @@ public class AfkManager implements Listener, Shutdownable {
     public final HashMap<UUID, Long> lastActivity;
     private BukkitTask afkDetectionTask;
 
+    private final String filename;
+
     public AfkManager(Survisland survisland) {
         this.plugin = survisland;
         plugin.getServer().getPluginManager().registerEvents(this, plugin);
         playersAFK = new ArrayList<>();
         lastActivity = new HashMap<>();
+        filename = plugin.getConfig().getString("afk.filename-afk");
+
+        VerifyAfkFile();
 
         launchTaskAutoAfk();
+    }
+
+    public void VerifyAfkFile() {
+
+        plugin.getDataFolder().mkdirs();
+
+        File file = new File(plugin.getDataFolder(), filename);
+
+        try {
+            if (!file.exists()) {
+                file.createNewFile();
+            }
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
     }
 
     @Override
@@ -46,6 +75,7 @@ public class AfkManager implements Listener, Shutdownable {
             Player player = Bukkit.getPlayer(idPlayer);
             if (player != null) {
                 stopSession(player);
+                stopAfkOnQuit(player);
             }
         }
         lastActivity.clear();
@@ -60,6 +90,7 @@ public class AfkManager implements Listener, Shutdownable {
     public void onPlayerQuit(PlayerQuitEvent event) {
         Player player = event.getPlayer();
         stopSession(player);
+        stopAfkOnQuit(player);
         lastActivity.remove(player.getUniqueId());
     }
 
@@ -70,6 +101,26 @@ public class AfkManager implements Listener, Shutdownable {
     private void stopSession(Player joueurAfk) {
         playersAFK.remove(joueurAfk.getUniqueId());
         MessageUtils.sendInfoMessage(joueurAfk, "Vous n'êtes plus afk.");
+    }
+
+    private void stopAfkOnQuit(Player player) {
+        File file = new File(plugin.getDataFolder(), filename);
+
+        if (!file.exists()) {
+            return;
+        }
+
+        try (FileReader reader = new FileReader(file)) {
+            JsonObject json = JsonParser.parseReader(reader).getAsJsonObject();
+
+            if (!json.has(player.getName())) {
+                return;
+            }
+
+            json.remove(player.getName());;
+        } catch (Exception e) {
+            return;
+        }
     }
 
     /**
@@ -94,7 +145,7 @@ public class AfkManager implements Listener, Shutdownable {
      * @return {@code true} si le joueur est afk après l'appel, {@code false} sinon
      */
     public boolean toggleAfk(Player joueurAfk) {
-        boolean etaitAfk = playersAFK.contains(joueurAfk.getUniqueId());
+        boolean etaitAfk = isAfk(joueurAfk);
         if (etaitAfk) {
             stopSession(joueurAfk);
         } else {
@@ -142,5 +193,30 @@ public class AfkManager implements Listener, Shutdownable {
     @EventHandler
     public void onPlayerJoin(PlayerJoinEvent joinEvent) {
         lastActivity.put(joinEvent.getPlayer().getUniqueId(), System.currentTimeMillis());
+        reloadPlayerTeam(joinEvent.getPlayer());
     }
+
+    private void reloadPlayerTeam(Player player) {
+        Scoreboard scoreboard = player.getScoreboard();
+        System.out.println(plugin.getDataFolder());
+        System.out.println(plugin.getDataFolder() + "\\" + filename);
+        File file = new File(plugin.getDataFolder(), filename);
+        Gson gson = new GsonBuilder().setPrettyPrinting().create();
+
+        try (FileReader reader = new FileReader(file)) {
+            JsonObject json = gson.fromJson(reader, JsonObject.class);
+            String teamName = json.get(player.getName()).getAsString();
+            if (teamName == null) {
+                return;
+            }
+            Team team = scoreboard.getTeam(teamName);
+
+            if(team != null) {
+                team.addEntry(player.getName());
+            }
+        } catch (Exception e) {
+            throw new RuntimeException(e);
+        }
+    }
+
 }

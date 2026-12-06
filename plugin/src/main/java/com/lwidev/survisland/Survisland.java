@@ -3,19 +3,7 @@ package com.lwidev.survisland;
 import com.lwidev.survisland.api.command.SurvislandCommandManager;
 import com.lwidev.survisland.api.menu.SurvislandMenuManager;
 import com.lwidev.survisland.api.utils.Shutdownable;
-import com.lwidev.survisland.commands.LiveCommand;
-import com.lwidev.survisland.commands.SetLiveCommand;
-import com.lwidev.survisland.commands.ConfessCommand;
-import com.lwidev.survisland.commands.LinkCommand;
-import com.lwidev.survisland.commands.CampCommand;
-import com.lwidev.survisland.commands.ConfigCommand;
-import com.lwidev.survisland.commands.FollowCommand;
-import com.lwidev.survisland.commands.MenuCommand;
-import com.lwidev.survisland.commands.PauseCommand;
-import com.lwidev.survisland.commands.PvpCommand;
-import com.lwidev.survisland.commands.DegatsCommand;
-import com.lwidev.survisland.commands.SayCommand;
-import com.lwidev.survisland.commands.SkinCommand;
+import com.lwidev.survisland.commands.*;
 import com.lwidev.survisland.confess.ConfessLinkManager;
 import com.lwidev.survisland.game.AnnouncementService;
 import com.lwidev.survisland.game.TimerService;
@@ -47,8 +35,8 @@ public final class Survisland extends JavaPlugin {
     private DiscordConfig discordConfig;
     private TimerService timerService;
     private FollowManager followManager;
-    // [DÉSACTIVÉ] tab list (voir TabListManager) : désactivé avec /afk, il buggait complètement le tab
-    // private TabListManager tabListManager;
+    private AfkManager afkManager;
+    private TabListManager tabListManager;
     private PauseManager pauseManager;
     private DamageManager damageManager;
     private JoinLeaveListener joinLeaveListener;
@@ -71,7 +59,8 @@ public final class Survisland extends JavaPlugin {
             this.timerService = track(new TimerService(this));
             this.followManager = track(new FollowManager(this));
             this.pauseManager = track(new PauseManager(this));
-            // [DÉSACTIVÉ] this.tabListManager = track(new TabListManager(this));
+            this.afkManager = track(new AfkManager(this));
+            this.tabListManager = track(new TabListManager(this, afkManager));
             new PauseListener(this, pauseManager);
             this.damageManager = track(new DamageManager());
             this.joinLeaveListener = new JoinLeaveListener(this);
@@ -130,14 +119,15 @@ public final class Survisland extends JavaPlugin {
                 new PauseCommand(pauseManager),
                 new SkinCommand(skinManager),
                 new FollowCommand(this, followManager),
-                new MenuCommand(new MenuContext(this, new TeamManager(), new AnnouncementService(this), timerService, new VoteService(this), pauseManager)),
+                new AfkCommand(this, afkManager),
+                new MenuCommand(new MenuContext(this, new TeamManager(), new AnnouncementService(this), timerService, new VoteService(this), pauseManager, afkManager, tabListManager)),
                 new PvpCommand(),
                 new DegatsCommand(damageManager),
                 new SayCommand(this),
                 new ConfigCommand(this)
         );
 
-        getLogger().info("Commandes enregistrées : /live, /setlive, /confess, /link, /camp, /pause, /skin, /follow, /menu, /pvp, /degats, /say, /config (désactivée : /afk)");
+        getLogger().info("Commandes enregistrées : /live, /setlive, /confess, /link, /camp, /pause, /skin, /follow, /menu, /pvp, /degats, /say, /config, /afk)");
     }
 
     private void initializeDiscordBot() {

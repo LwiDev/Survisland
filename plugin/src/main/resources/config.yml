@@ -72,6 +72,8 @@ say:
 #Configuration de la commande /afk affichant les joueurs inactifs
 afk:
   # Temps minimum avant d'être affiché inactif
-  min-time-afk: 300000
+  min-time-afk: 200000
   # Intervalle de vérification d'inactivité, en ticks (20 ticks = 1 seconde)
-  check-interval-ticks: 400
+  check-interval-ticks: 200
+  # Nom du fichier pour sauvegarder les joueurs afk et leur team
+  filename-afk: "save_afk_team.json"
