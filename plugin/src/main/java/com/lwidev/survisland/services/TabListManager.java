@@ -18,6 +18,7 @@ import java.io.File;
 import java.io.FileReader;
 import java.io.FileWriter;
 import java.io.IOException;
+import java.util.logging.Level;
 
 public class TabListManager implements Shutdownable {
 
@@ -124,6 +125,7 @@ public class TabListManager implements Shutdownable {
                 json = JsonParser.parseReader(reader).getAsJsonObject();
             }
             catch (IOException e){
+                plugin.getLogger().log(Level.WARNING, "Error on TabListManager to read file" + e.getMessage(), e.getCause());
                 return false;
             }
         } else {
@@ -135,6 +137,7 @@ public class TabListManager implements Shutdownable {
         try (FileWriter writer = new FileWriter(file)){
             gson.toJson(json, writer);
         } catch (JsonIOException | IOException e) {
+            plugin.getLogger().log(Level.WARNING, "Error on TabListManager to add player in file" + e.getMessage(), e.getCause());
             return false;
         }
         return true;

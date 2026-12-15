@@ -25,6 +25,8 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.UUID;
+import java.util.logging.Level;
+
 
 /**
  * Détection et gestion de l'état afk des joueurs. Ne touche plus au tab list / à l'affichage
@@ -46,23 +48,31 @@ public class AfkManager implements Listener, Shutdownable {
         lastActivity = new HashMap<>();
         filename = plugin.getConfig().getString("afk.filename-afk");
 
-        VerifyAfkFile();
+        try {
+            VerifyAfkFile();
+        }
+        catch (IOException ioe) {
+            plugin.getLogger().log(Level.SEVERE, ioe.getMessage());
+        }
 
         launchTaskAutoAfk();
     }
 
-    public void VerifyAfkFile() {
+    public void VerifyAfkFile() throws IOException {
 
-        plugin.getDataFolder().mkdirs();
+        boolean mkdirChecked = plugin.getDataFolder().mkdirs();
+        if (!mkdirChecked)
+            throw new IOException("Failed to create directory for afkManager.");
 
         File file = new File(plugin.getDataFolder(), filename);
 
-        try {
-            if (!file.exists()) {
-                file.createNewFile();
-            }
-        } catch (IOException e) {
-            e.printStackTrace();
+        boolean fileExists = true;
+
+        if (!file.exists()) {
+            fileExists = file.createNewFile();
+        }
+        if (!fileExists){
+            throw new IOException("Failed to create file for afkManager.");
         }
     }
 
@@ -119,7 +129,7 @@ public class AfkManager implements Listener, Shutdownable {
 
             json.remove(player.getName());;
         } catch (Exception e) {
-            return;
+            plugin.getLogger().log(Level.WARNING, e.getMessage(), e.getCause());
         }
     }
 
@@ -193,9 +203,17 @@ public class AfkManager implements Listener, Shutdownable {
     @EventHandler
     public void onPlayerJoin(PlayerJoinEvent joinEvent) {
         lastActivity.put(joinEvent.getPlayer().getUniqueId(), System.currentTimeMillis());
-        reloadPlayerTeam(joinEvent.getPlayer());
+        try {
+            reloadPlayerTeam(joinEvent.getPlayer());
+        } catch (RuntimeException e) {
+            plugin.getLogger().log(Level.SEVERE, "Error on playerJoin :" + e.getMessage(), e.getCause());
+        }
     }
 
+    /**
+     * Add player on team if the player was afk on crash
+     * @param player Joined player
+     */
     private void reloadPlayerTeam(Player player) {
         Scoreboard scoreboard = player.getScoreboard();
         System.out.println(plugin.getDataFolder());
