@@ -28,7 +28,7 @@ repositories {
 
 dependencies {
     // Paper API with NMS access
-    paperweight.paperDevBundle("26.2.build.116-stable")
+    paperweight.paperDevBundle("26.4.1.build.83-alpha")
 
     // Survisland command/menu API
     implementation project(':api')
@@ -45,7 +45,7 @@ tasks.withType(JavaCompile) {
 
 // Configure run-paper plugin
 tasks.runServer {
-    minecraftVersion("26.2")
+    minecraftVersion("26.4.1")
 }
 
 // Shadow configuration

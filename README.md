@@ -4,7 +4,7 @@ Plugin Minecraft Paper pour Survisland, avec intégration Discord embarquée (JD
 
 ## Stack technique
 
-- **Minecraft / Paper API**: 26.2 (alpha)
+- **Minecraft / Paper API**: 26.4.1 (alpha)
 - **Java**: 25
 - **Build**: Gradle 9.6.1
 - **Commandes**: Brigadier (API de commandes native de Paper) via une petite CommandAPI maison
