@@ -1,7 +1,7 @@
 name: Survisland
 version: ${version}
 main: com.lwidev.survisland.Survisland
-api-version: '26.2'
+api-version: '26.4.1'
 authors: [LwiDev]
 description: Plugin Minecraft pour Survisland avec intégration Discord
 website: https://survisland.com
